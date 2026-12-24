@@ -81,7 +81,7 @@ let who=0,kind='bed',messI=0,S=[],bands={},decos=[],stuck=[],flying=[],parts=[],
 const ANC={L:[-150,-42],R:[150,-42],T:[0,-164]};
 
 function mk(){
- S=[];const add=(o)=>{o.r=R();o.r2=R();o.ph=R()*TAU;o.p=[];o.v=[];o.t=[];o.m=[];for(let j=0;j<N;j++){o.p.push([0,-60]);o.v.push([0,0]);o.t.push([0,0]);o.m.push(1)}o.curl=WHO[who].curl;S.push(o);tint(o)};
+ S=[];const add=(o)=>{o.r=R();o.r2=R();o.ph=R()*TAU;o.p=[];o.v=[];o.t=[];o.m=[];o.up=Array(N).fill(0);o.lean=0;for(let j=0;j<N;j++){o.p.push([0,-60]);o.v.push([0,0]);o.t.push([0,0]);o.m.push(1)}o.curl=WHO[who].curl;S.push(o);tint(o)};
  for(let i=0;i<46;i++){const x=(i+.5)/46*2-1;add({g:'back',x,s:x<0?-1:1,u:1-Math.abs(x),w:17,fan:-PI/2+x*2.3})}
  for(let i=0;i<36;i++)for(const s of[-1,1]){const u=i/35;add({g:'front',s,u,x:s*(1-u),w:13.5,fan:-PI/2+s*(.12+(1-u)*1.75)})}
  for(let i=0;i<24;i++){const k=(i*7)%24,x=(k+.5)/24*2-1;add({g:'fringe',x,s:x<0?-1:1,u:1,w:14,fan:-PI/2+x*1.05})}
@@ -128,7 +128,7 @@ const messLen={hog:.5,puff:.42,octo:.78,volc:.62,wind:.8,bed:.66};
 function target(o){
  const t=o.t,n=o.n,m=o.m,fr=o.g=='fringe',f=o.fan;let m0=m[0];
  const z=o.g=='back'?1:lerp(1,.8,o.u),rx=fr?o.x*104:cos(f)*122*z,ry=fr?-97+o.x*o.x*52:-14+sin(f)*134*z;
- if(o.own)m0*=.15;
+ m0=o.own?m0*.15:Math.max(m0,o.up[0]);const bun=o.own&&bands[o.own]?.form=='bun';
  let x=lerp(n[0][0],rx,m0),y=lerp(n[0][1],ry,m0),sway=sin(T*1.3+o.ph*.3)*1.6;
  t[0][0]=x;t[0][1]=y;
  const ml=(fr?13:19)*messLen[kind]*(.75+.5*o.r)*(fr?.95:1.12)*(WHO[who].len*.4+.6);
@@ -136,6 +136,7 @@ function target(o){
   if(o.own&&j<=JA){const b=sin(j/JA*PI)*e*16;x=n[j][0]+cos(o.ph)*b;y=n[j][1]+sin(o.ph)*b-b*.7}
   else{let dx=n[j][0]-n[j-1][0],dy=n[j][1]-n[j-1][1];
    if(e>.01){const a=messAng(o,j),k=o.own?e*.75:e;dx=lerp(dx,cos(a)*ml,k);dy=lerp(dy,sin(a)*ml,k)}
+   const U=bun?0:o.up[j];if(U>.01){const a=-PI/2+o.x*.62+o.lean*.7+(o.r-.5)*.3+sin(T*2.6+o.ph*.25+j*.35)*.09*j/N*2+(o.r2-.5)*j*.07,l=(fr?9.5:16)*(.8+.4*o.r);dx=lerp(dx,cos(a)*l,U);dy=lerp(dy,sin(a)*l,U)}
    x+=dx;y+=dy}
   let ox=0,oy=0;const c=o.curl*(fr?.45:1);
   if(c>.01&&!(o.own&&j<=JA)){const q=j*1.75+o.ph*.8,am=11*c*Math.min(1,j/4);ox=sin(q)*am;oy=cos(q)*am*.8-c*j*(o.own?1:2.2)}
@@ -145,7 +146,7 @@ function target(o){
 /* ---------- movement ---------- */
 function step(){
  const act=[...PT.values()].filter(p=>p.on);
- const bal=act.filter(p=>p.tool=='balloon'),dry=act.filter(p=>p.tool=='dryer');let sum=0,cnt=0;
+ const bal=act.filter(p=>p.tool=='balloon'),dry=act.filter(p=>p.tool=='dryer');let sum=0,cnt=0,ups=0;
  for(const o of S){target(o);const p=o.p,v=o.v,t=o.t;
   p[0][0]+=(t[0][0]-p[0][0])*.3;p[0][1]+=(t[0][1]-p[0][1])*.3;
   for(let j=1;j<N;j++){const q=p[j],w=v[j],f=j/(N-1);let k=lerp(.2,.055,f),free=!(o.own&&j<=JA);
@@ -155,11 +156,13 @@ function step(){
    w[0]=(w[0]+(t[j][0]-q[0])*k)*.8;w[1]=(w[1]+(t[j][1]-q[1])*k)*.8;q[0]+=w[0];q[1]+=w[1];
    const a=p[j-1],mx=hyp(t[j][0]-t[j-1][0],t[j][1]-t[j-1][1])*1.3+2,dx=q[0]-a[0],dy=q[1]-a[1],d=hyp(dx,dy);
    if(d>mx){q[0]=a[0]+dx/d*mx;q[1]=a[1]+dy/d*mx}
-   sum+=o.m[j];cnt++}
+   sum+=Math.max(o.m[j],o.up[j]);ups+=o.up[j];cnt++}
  }
  smooth=1-sum/cnt;
- if(!wasMessy&&smooth<.7)wasMessy=true;
- if(wasMessy&&smooth>.86){let done=true;for(const o of S)for(let j=0;j<N;j++)if(o.m[j]>0){o.m[j]=Math.max(0,o.m[j]-.03);if(o.m[j]>0)done=false}if(done)finish()}
+ if(!wasMessy&&smooth<.7){wasMessy=true;before=0;beforeAt=T+1.5}
+ ups/=cnt;if(!sky&&ups>.5){sky=true;lastTip=T;face.joy=1.5;face.oo=0;snd.boing();setTimeout(snd.giggle,250);say(pick(['Up, up, up! Silly hair!','Sky-high hair! Ha ha!','Your hair is standing up!','Boing! Rocket hair!']));for(let i=0;i<24;i++){const p=pick(S).p[N-1];spark(p[0],p[1])}}
+ if(sky&&ups<.2)sky=false;
+ if(wasMessy&&smooth>.86){let done=true;for(const o of S)for(let j=0;j<N;j++)if(o.m[j]>0||o.up[j]>0){o.up[j]=Math.max(0,o.up[j]-.03);if(o.up[j]>0)done=false;o.m[j]=Math.max(0,o.m[j]-.03);if(o.m[j]>0)done=false}if(done)finish()}
  for(const k in bands){const b=bands[k];b.pop=(b.pop||0)*.88}
  stuck=stuck.filter(s=>{const o=S[s.i];if(o.m[s.j]<.42){popOut(s,o.p[s.j]);return false}return true});
  flying=flying.filter(f=>{f.x+=f.vx;f.y+=f.vy;f.vy+=f.bird?-.12:.42;f.a+=f.va;return f.y<520&&f.y>-700});
@@ -183,9 +186,11 @@ function reveal(){if(wasMessy)return;if(PT.size||idle<1)return setTimeout(reveal
 function drag(p,dx,dy){
  const d=hyp(dx,dy);if(!d)return;
  if(p.tool=='brush'||p.tool=='curler'||p.tool=='paint'){
-  let knots=0,hit=0;const RR=p.tool=='brush'?62:50,down=clamp(dy/d,-1,1),dir=down>0?lerp(.6,1,down):lerp(.6,.18,-down),fast=d>38;
+  let knots=0,hit=0;const RR=p.tool=='brush'?62:50,down=clamp(dy/d,-1,1),dir=down>0?lerp(.6,1,down):lerp(.6,.5,-down),fast=d>38;
   for(const o of S){let near=false;for(let j=0;j<N;j++){const q=o.p[j],e=hyp(q[0]-p.x,q[1]-p.y);if(e>RR)continue;near=true;hit++;const g=1-e/RR*.5;
     if(p.tool=='brush'){knots+=o.m[j];o.m[j]=Math.max(0,o.m[j]-d*.0027*g*dir*(fast?.4:1));const w=o.v[j],c=o.own&&j<=JA?0:.16*j/N;w[0]+=dx*c;w[1]+=dy*c;
+     if(down<-.35){for(let q=Math.max(0,j-2);q<N;q++)o.up[q]=Math.min(1,o.up[q]+d*.0011*g*-down);o.lean+=(dx/d-o.lean)*.03}
+     else if(down>.2)for(let q=0;q<N;q++)o.up[q]=Math.max(0,o.up[q]-d*(q<j-2?.0009:.0018)*g*down);
      const jn=Math.min(N-1,j+1);o.m[jn]=Math.min(o.m[jn],o.m[j]+.35)}}
    if(near){if(p.tool=='brush')o.curl+=(WHO[who].curl-o.curl)*Math.min(1,d*.0012);
     if(p.tool=='curler'){o.curl=Math.min(1.35,o.curl+d*.012);for(let j=0;j<N;j++)o.m[j]=Math.max(0,o.m[j]-d*.0004)}
@@ -194,10 +199,10 @@ function drag(p,dx,dy){
   if(p.tool=='curler'&&hit&&R()<.12)snd.twist();
   if(p.tool=='brush'&&hit){snd.swish(down>0);const k=knots/hit;
    if(k>.45&&fast){face.ouch=.6;if(T-lastTip>6){lastTip=T;say('Ooh! Gently, gently!');snd.boing()}}
-   else if(k>.4&&down<-.6){p.up=(p.up||0)+d;if(p.up>700&&T-lastTip>7){p.up=0;lastTip=T;say('Try brushing down, down, down!')}}
+   else if(down<-.35)face.joy=Math.max(face.joy,.6);
    else if(down>.3){face.joy=Math.max(face.joy,.35);if(k<.2&&R()<.25)spark(p.x,p.y,1)}}}
 }
-let lastTip=0;
+let lastTip=0,sky=false;
 function hold(p){
  if(p.tool=='dryer'){p.a=Math.atan2(-30-p.y,-p.x);snd.blow();face.oo=.3;if(R()<.7)parts.push({k:'air',x:p.x+cos(p.a)*46,y:p.y+sin(p.a)*46+(R()-.5)*26,vx:cos(p.a)*10,vy:sin(p.a)*10,l:1,d:.045,s:1})}
  if(p.tool=='balloon'){if(R()<.05)face.joy=Math.max(face.joy,.7);if(R()<.06)parts.push({k:'zap',x:p.x+(R()-.5)*110,y:p.y+(R()-.5)*110,vx:0,vy:0,l:1,d:.09,s:1})}
@@ -232,7 +237,7 @@ function up(p){const tap=p.far<12&&T-p.t0<.4&&!p.fresh,bx=p.fx,by=p.fy;
    say({bow:'A pretty bow!',egg:'An egg on your head!',flower:'A lovely flower!',banana:'Banana hair! Ha ha!',crown:'Fit for a queen!',duck:'Quack quack!'}[p.d]);if(p.d=='egg'||p.d=='banana'||p.d=='duck')setTimeout(snd.giggle,200)}
   else flying.push({d:p.d,x:p.x,y:p.y,vx:0,vy:-4,a:0,va:.2})}}
 function mess(i,quiet){[kind]=MESS[i];for(const k in bands)ping(k,(R()-.5)*16,-9);
- for(const o of S){for(let j=0;j<N;j++)o.m[j]=.9+R()*.1;for(const w of o.v){w[0]+=(R()-.5)*30;w[1]+=(R()-.5)*30-8}}
+ sky=false;for(const o of S){o.up.fill(0);o.lean=0;for(let j=0;j<N;j++)o.m[j]=.9+R()*.1;for(const w of o.v){w[0]+=(R()-.5)*30;w[1]+=(R()-.5)*30-8}}
  stuck=[];const bag=['bird','sock','snail','lolly','spoon','duck'].sort(()=>R()-.5);const fs=S.filter(o=>o.g=='front');
  [[-1,.25],[1,.35],[R()<.5?-1:1,.75]].forEach(([s,u],n)=>{const c=fs.filter(o=>o.s==s&&Math.abs(o.u-u)<.12);stuck.push({d:bag[n],i:pick(c).i,j:4+n})});
  wasMessy=true;before=0;beforeAt=T+1.1;face.oo=1;if(!quiet){snd.scruff();say(MESS[i][1])}}
