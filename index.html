@@ -21,6 +21,10 @@ button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
 #top{position:relative;z-index:2;display:flex;align-items:center;gap:10px;padding:12px 14px 0;pointer-events:none}
 #top button{pointer-events:auto;flex:none;width:52px;height:52px;border-radius:50%;background:var(--cream);box-shadow:0 4px 0 #0b4c50;display:grid;place-items:center}
 #top button:active{transform:translateY(3px);box-shadow:0 1px 0 #0b4c50}
+#top button[hidden]{display:none}
+.fs #top{padding-top:max(12px,env(safe-area-inset-top))}
+@media(min-width:481px){.fs #top{padding-left:76px}}
+@media(max-width:480px){#top{gap:7px}#top button{width:46px;height:46px}}
 #top svg{width:32px;height:32px}
 #meter{flex:1;max-width:460px;margin:auto;height:44px;border-radius:22px;background:var(--cream);display:flex;align-items:center;gap:8px;padding:0 10px;box-shadow:0 4px 0 #0b4c50}
 #meter svg{flex:none;width:32px;height:32px}
@@ -52,6 +56,7 @@ figcaption{text-align:center;padding:10px 0 12px;font-size:clamp(18px,4vw,28px)}
 <div id="bar"><div id="fill"></div></div>
 <svg viewBox="0 0 32 32" fill="none" stroke="#8a4a24" stroke-width="3" stroke-linecap="round"><path d="M7 4c-3 9 3 14 0 24M14 4c-3 9 3 14 0 24M21 4c-3 9 3 14 0 24"/><path d="M27 4v7m-3.500-3.500h7" stroke="#e5386d"/></svg></div>
 <button id="photo" aria-label="Take a photo"><svg viewBox="0 0 32 32"><path d="M4 10h6l2.500-4h7L22 10h6v16H4z" fill="#e5386d" stroke="#3b1430" stroke-width="3" stroke-linejoin="round"/><circle cx="16" cy="17.500" r="5" fill="#fff" stroke="#3b1430" stroke-width="3"/></svg></button>
+<button id="full" aria-label="Full screen" hidden><svg viewBox="0 0 32 32" fill="none" stroke="#3b1430" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"><path id="fico" d="M5 12V5h7M20 5h7v7M27 20v7h-7M12 27H5v-7"/></svg></button>
 <button id="snd" aria-label="Sound on or off"><svg viewBox="0 0 32 32" fill="none" stroke="#3b1430" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8h5l7 6V6l-7 6z" fill="#ffc93c"/><path id="wave" d="M21 12c2 2 2 6 0 8m4-12c5 4 5 12 0 16"/></svg></button>
 </div>
 <div id="say" role="status"></div>
@@ -405,6 +410,14 @@ $('next').onclick=()=>{wake();customer((who+1)%WHO.length);snd.tada();say(`Hello
 $('photo').onclick=()=>{wake();face.joy=1;album()};
 $('photos').addEventListener('pointerdown',()=>Date.now()-opened>900&&$('photos').classList.remove('on'));
 $('snd').onclick=()=>{wake();on=!on;$('wave').style.opacity=on?1:0;if(!on)try{speechSynthesis.cancel()}catch(_){}};
+
+/* ---------- full screen: only where the browser allows it and it isn't already an app ---------- */
+{const d=document,h=d.documentElement,go=h.requestFullscreen||h.webkitRequestFullscreen,out=d.exitFullscreen||d.webkitExitFullscreen,cur=()=>d.fullscreenElement||d.webkitFullscreenElement;
+ const app=navigator.standalone||matchMedia('(display-mode:standalone)').matches,ok=d.fullscreenEnabled||d.webkitFullscreenEnabled;
+ $('full').hidden=!!app||!go||!ok;
+ $('full').onclick=()=>{wake();try{const q=cur()?out.call(d):go.call(h);q?.catch?.(()=>{})}catch(_){}};
+ const ch=()=>{const f=!!cur();h.classList.toggle('fs',f);$('full').setAttribute('aria-label',f?'Leave full screen':'Full screen');$('fico').setAttribute('d',f?'M12 5v7H5M27 12h-7V5M20 27v-7h7M5 20h7v7':'M5 12V5h7M20 5h7v7M27 20v7h-7M12 27H5v-7');size()};
+ d.addEventListener('fullscreenchange',ch);d.addEventListener('webkitfullscreenchange',ch)}
 
 /* ---------- go ---------- */
 let last=0,acc=0,ff=-1;
