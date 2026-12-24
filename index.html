@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8">
 <title>Tangle salon</title>
-<meta name="claude:search" content="A touch game for toddlers: a hair salon where you brush scruffy hair until it is smooth and shiny. Drag a hairbrush, hair bands, curlers, a balloon, a hairdryer and rainbow spray onto one of five customers picked from a chooser: Mummy, Poppy, Zuri, a lion or a yeti. Bunches turn into plaits and buns, and silly things fall out of the tangles. Hairdresser or hair styling game for young children, with sounds and spoken hints.">
+<meta name="claude:search" content="A touch game for toddlers: a hair salon where you brush scruffy hair until it is smooth and shiny. Drag a hairbrush, hair bands, curlers, a balloon, a hairdryer and rainbow spray onto one of five customers picked from a chooser: Mummy, Dolly, Zuri, a lion or a yeti. Bunches turn into plaits and buns, and silly things fall out of the tangles. Hairdresser or hair styling game for young children, with sounds and spoken hints.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#14777c">
@@ -91,7 +91,7 @@ const bez=(a,b,c,d,t)=>{const u=1-t;return[u*u*u*a[0]+3*u*u*t*b[0]+3*u*t*t*c[0]+
 /* ---------- customers and silly hair ---------- */
 const WHO=[
  {name:'Mummy',skin:'#f3c3a2',shade:'#dc9c7c',cheek:'#ee8d80',hair:[20,42,19],tip:[27,50,47],eye:'#5a3420',len:1.12,curl:.6,ends:true,part:-30,sweep:true,brow:'#2b1714',lip:'#d2596a',cape:'#1fa866',cape2:'#12804a',print:'leopard'},
- {name:'Poppy',freckles:true,skin:'#f6c39f',shade:'#e59f7c',cheek:'#f0826f',hair:[22,62,34],eye:'#3f7d4e',len:1,curl:0,cape:'#ffc93c',cape2:'#f0a81c'},
+ {name:'Dolly',freckles:true,skin:'#f6c39f',shade:'#e59f7c',cheek:'#f0826f',hair:[22,62,34],eye:'#3f7d4e',len:1,curl:0,cape:'#ffc93c',cape2:'#f0a81c'},
  {name:'Zuri',skin:'#8d5535',shade:'#6f3e25',cheek:'#b9553f',hair:[268,22,17],eye:'#4a2814',len:.8,curl:1,cape:'#ff7d5c',cape2:'#e35a3c'},
  {name:'Leo the lion',skin:'#f5b54a',shade:'#d98f28',cheek:'#ee8440',hair:[14,78,40],eye:'#5d7a1f',len:.72,curl:0,cape:'#4fb3e8',cape2:'#2c8fc6',kind:'lion'},
  {name:'Yeti',skin:'#8fd0f0',shade:'#62aed6',cheek:'#f08fb4',hair:[205,45,88],eye:'#2b4aa0',len:1.05,curl:.35,cape:'#e5386d',cape2:'#b81f50',kind:'yeti'}];
